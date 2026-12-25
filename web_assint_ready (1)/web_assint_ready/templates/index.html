@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d1b">
+<title>Web Assint | بازار هوش مصنوعی - نسخه توسعه‌یافته آزمایشی</title>
+<style>
+:root{--bg:#090d1b;--panel:#11182b;--panel2:#17213a;--text:#f4f6ff;--muted:#aab4cf;--purple:#8b5cf6;--cyan:#22d3ee;--line:#26324e;--green:#34d399}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#28205b 0,transparent 36%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:700}
+.container{width:min(1120px,92%);margin:auto}.nav{position:sticky;top:0;z-index:5;background:#090d1beF;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.navin{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0}.brand{font-size:23px;font-weight:900;letter-spacing:.3px}.brand span{color:var(--cyan)}
+.navlinks{display:flex;gap:18px;align-items:center}.nav a{color:var(--muted);text-decoration:none;font-size:14px}.nav a:hover{color:white}
+.primary{background:linear-gradient(110deg,var(--purple),#5865f2);color:white}.secondary{background:var(--panel2);color:white;border:1px solid var(--line)}.danger{background:#5b2435;color:#ffdce5}.small{padding:7px 11px;font-size:13px}
+.hero{padding:76px 0 48px;text-align:center}.eyebrow{display:inline-block;padding:6px 13px;border:1px solid #51418c;border-radius:30px;color:#c4b5fd;background:#211a43;font-size:13px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.25;margin:20px auto 12px;max-width:850px}.gradient{background:linear-gradient(90deg,#a78bfa,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);max-width:650px;margin:0 auto 25px}.heroactions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.stats{display:flex;justify-content:center;gap:35px;flex-wrap:wrap;margin-top:35px;color:var(--muted);font-size:13px}.stats b{color:white;font-size:19px;display:block}
+.section{padding:34px 0 55px}.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:20px}.sectionhead h2{margin:0;font-size:25px}.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}.toolbar input,.toolbar select,.field{background:var(--panel);border:1px solid var(--line);border-radius:11px;color:white;padding:11px 13px;outline:none}.toolbar input{flex:1;min-width:190px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:linear-gradient(150deg,#151e34,#101729);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;min-height:255px;transition:.2s}.card:hover{transform:translateY(-4px);border-color:#6852b8}.cardtop{display:flex;align-items:center;justify-content:space-between}.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#0891b2);display:grid;place-items:center;font-size:23px;font-weight:900}.tag{font-size:11px;color:#a5f3fc;background:#123342;padding:5px 9px;border-radius:20px}.card h3{margin:13px 0 3px}.card p{color:var(--muted);font-size:13px;margin:0 0 14px;flex:1}.price{font-weight:800;font-size:15px;margin-bottom:12px}.cardactions{display:flex;gap:8px}.cardactions button{flex:1}
+.empty{grid-column:1/-1;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--muted);padding:35px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature{padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:15px}.feature b{display:block;margin:7px 0}.feature p{color:var(--muted);font-size:13px;margin:0}
+footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:12px;text-align:center}
+.overlay{display:none;position:fixed;inset:0;background:#030611d9;z-index:10;align-items:center;justify-content:center;padding:15px}.overlay.show{display:flex}.modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:#111a2e;border:1px solid #354263;border-radius:18px;padding:22px;box-shadow:0 20px 70px #0009}.modal h2{margin:0 0 12px}.modal label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}.modal input,.modal textarea,.modal select{width:100%;background:#0b1222;border:1px solid var(--line);color:white;padding:11px;border-radius:10px}.modal textarea{min-height:75px;resize:vertical}.modalbuttons{display:flex;gap:8px;margin-top:16px}.modalbuttons button{flex:1}.adminlist{display:grid;gap:8px;margin-top:15px}.adminitem{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#0b1222;padding:10px;border-radius:10px;font-size:13px}
+.notice{color:#fcd34d;font-size:12px;margin-top:12px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.features{grid-template-columns:1fr}.navlinks{gap:9px}.navlinks a{display:none}}
+@media(max-width:540px){.grid{grid-template-columns:1fr}.hero{padding:54px 0 35px}.sectionhead{align-items:start;flex-direction:column}.brand{font-size:19px}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="container navin">
+  <div class="brand">WEB <span>ASSINT</span></div>
+  <nav class="navlinks"><a href="#home">خانه</a><a href="#store">فروشگاه</a><a href="#features">امکانات</a></nav>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <button class="secondary small" id="accountButton" onclick="openAccount()">ورود / ثبت‌نام</button>
+    <button class="secondary small" id="dashboardButton" onclick="openDashboard()" style="display:none">داشبورد من</button>
+    <button class="secondary small" onclick="openAdmin()">پنل مدیریت</button>
+  </div>
+</div></header>
+<div class="container" style="padding-top:14px">
+ <div style="border:1px solid #263b58;background:#111b30;color:#c7d2fe;border-radius:12px;padding:12px 15px;font-size:13px">
+  <b>Web Assint:</b> فهرست محصولات و پنل مدیریت به سرور متصل است. پرداخت آنلاین هنوز فعال نشده است.
+ </div>
+</div>
+<main>
+<section class="hero container" id="home">
+  <span class="eyebrow">نسل جدید ابزارهای هوشمند</span>
+  <h1>هوش مصنوعی مناسب کارت را <span class="gradient">پیدا کن</span></h1>
+  <p>در Web Assint ابزارها و دستیارهای هوش مصنوعی را یک‌جا کشف کن؛ از ابزارهای تولید محتوا تا برنامه‌نویسی و بهره‌وری.</p>
+  <div class="heroactions"><button class="primary" onclick="document.querySelector('#store').scrollIntoView({behavior:'smooth'})">مشاهده فروشگاه</button><button class="secondary" onclick="openAdmin()">مدیریت محصولات</button></div>
+  <div class="stats"><div><b id="productCount">۰</b>ابزار معرفی‌شده</div><div><b>۲۴/۷</b>دسترسی به فروشگاه</div><div><b>یک‌جا</b>برای ابزارهای هوشمند</div></div>
+</section>
+<section class="section container" id="store">
+ <div class="sectionhead"><div><h2>فروشگاه هوش مصنوعی</h2><p>ابزار موردنظرت را جست‌وجو و بررسی کن.</p></div></div>
+ <div class="toolbar"><input id="search" placeholder="جست‌وجوی نام یا کاربرد..." oninput="renderProducts()"><select id="category" onchange="renderProducts()"><option value="">همه دسته‌بندی‌ها</option><option>گفت‌وگو</option><option>تولید تصویر</option><option>برنامه‌نویسی</option><option>تولید محتوا</option><option>بهره‌وری</option><option>سایر</option></select></div>
+ <div class="grid" id="products"></div>
+</section>
+<section class="section container" id="features">
+ <div class="sectionhead"><div><h2>چرا Web Assint؟</h2><p>یک مرکز ساده برای معرفی و عرضه سرویس‌های هوشمند.</p></div></div>
+ <div class="features">
+  <div class="feature"><div>🧠</div><b>ابزارهای متنوع</b><p>دسته‌بندی ابزارها برای پیدا کردن سریع‌تر سرویس مناسب.</p></div>
+  <div class="feature"><div>⚙️</div><b>مدیریت آسان</b><p>مدیر می‌تواند محصولات را اضافه، ویرایش یا حذف کند.</p></div>
+  <div class="feature"><div>🔐</div><b>آماده توسعه</b><p>نمونه اولیه برای آزمایش ظاهر و مدیریت محلی؛ امنیت و پرداخت واقعی نیازمند سرور هستند.</p></div>
+ </div>
+</section>
+</main>
+<footer><div class="container">© ۲۰۲۶ Web Assint — بازار ابزارهای هوش مصنوعی</div></footer>
+
+
+<div class="overlay" id="accountOverlay" onclick="if(event.target===this)closeAccount()"><div class="modal">
+ <h2 id="accountTitle">ورود به Web Assint</h2>
+ <div id="accountForm">
+  <p style="color:var(--muted);font-size:13px">این ورود صرفاً نمایشی است؛ برای حساب واقعی باید احراز هویت سمت سرور پیاده‌سازی شود.</p>
+  <div id="signupNameWrap" style="display:none"><label>نام نمایشی</label><input id="signupName" autocomplete="name" placeholder="نام شما"></div>
+  <label>ایمیل</label><input id="accountEmail" type="email" autocomplete="email" placeholder="name@example.com">
+  <label>رمز عبور</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="حداقل ۸ کاراکتر">
+  <div class="modalbuttons"><button class="primary" id="accountSubmit" onclick="submitAccount()">ورود</button><button class="secondary" onclick="closeAccount()">بستن</button></div>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:0"><span id="accountSwitchText">حساب نداری؟</span> <a href="#" style="color:#a78bfa" onclick="toggleAccountMode();return false" id="accountSwitchLink">ثبت‌نام کن</a></p>
+  <div class="notice">نسخه آزمایشی: اطلاعات حساب فقط در همین مرورگر ذخیره می‌شود. برای انتشار عمومی باید ثبت‌نام امن با سرور و پایگاه داده راه‌اندازی شود.</div>
+ </div>
+ <div id="accountLoggedIn" style="display:none">
+  <p id="accountWelcome"></p>
+  <p style="color:var(--muted);font-size:13px">حالا می‌توانی مراحل خرید محصولات عرضه‌شده را انجام بدهی.</p>
+  <div class="modalbuttons"><button class="danger" onclick="logoutUser()">خروج از حساب</button><button class="secondary" onclick="closeAccount()">بستن</button></div>
+ </div>
+</div></div>
+
+
+<div class="overlay" id="dashboardOverlay" onclick="if(event.target===this)closeDashboard()"><div class="modal" style="width:min(720px,100%)">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+  <div><h2 style="margin:0">داشبورد کاربری</h2><p id="dashboardSubtitle" style="color:var(--muted);font-size:13px;margin:3px 0 0"></p></div>
+  <button class="secondary small" onclick="closeDashboard()">بستن</button>
+ </div>
+ <div class="features" style="grid-template-columns:repeat(3,1fr);margin:18px 0">
+  <div class="feature"><span style="font-size:20px">🧾</span><b id="dashOrders">۰</b><p>سفارش‌ها</p></div>
+  <div class="feature"><span style="font-size:20px">⭐</span><b id="dashSubs">۰</b><p>اشتراک‌های فعال</p></div>
+  <div class="feature"><span style="font-size:20px">👤</span><b id="dashStatus">مهمان</b><p>وضعیت حساب</p></div>
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:15px 0">
+  <button class="secondary small" onclick="showDashboardTab('profile')">اطلاعات حساب</button>
+  <button class="secondary small" onclick="showDashboardTab('orders')">تاریخچه سفارش‌ها</button>
+  <button class="secondary small" onclick="showDashboardTab('subs')">اشتراک‌ها</button>
+ </div>
+ <div id="dashboardContent" class="feature" style="min-height:130px"></div>
+ <div class="notice">این داشبورد فعلاً نمایشی است. سفارش و اشتراک واقعی پس از اتصال درگاه پرداخت و سرور در این قسمت ثبت و نمایش داده می‌شود.</div>
+</div></div>
+
+<div class="overlay" id="adminOverlay" onclick="if(event.target===this)closeAdmin()"><div class="modal">
+ <h2>پنل مدیریت Web Assint</h2>
+ <div id="loginBox"><p style="color:var(--muted);font-size:13px">با اطلاعات مدیر تعریف‌شده در تنظیمات امن سرور وارد شو.</p><label>نام کاربری</label><input id="adminUser" value="admin123" autocomplete="username"><label>رمز مدیر</label><input id="adminPass" type="password" autocomplete="current-password" placeholder="رمز مدیریت"><div class="modalbuttons"><button class="primary" onclick="loginAdmin()">ورود</button><button class="secondary" onclick="closeAdmin()">بستن</button></div></div>
+ <div id="adminBox" style="display:none">
+  <div class="feature" style="margin-bottom:14px">
+   <b>مدیریت قیمت Friday AI (فقط مالک)</b>
+   <label>قیمت Friday AI به تومان</label>
+   <input id="fridayPrice" type="number" min="0" value="1000000">
+   <button class="primary small" style="margin-top:9px" onclick="updateFridayPrice()">ذخیره قیمت فرایدی</button>
+  </div>
+  <label>نام هوش مصنوعی</label><input id="pName" placeholder="مثلاً Friday AI">
+  <label>دسته‌بندی</label><select id="pCategory"><option>گفت‌وگو</option><option>تولید تصویر</option><option>برنامه‌نویسی</option><option>تولید محتوا</option><option>بهره‌وری</option><option>سایر</option></select>
+  <label>توضیحات کوتاه</label><textarea id="pDesc" placeholder="این ابزار چه کاری انجام می‌دهد؟"></textarea>
+  <label>قیمت اشتراک ماهانه (تومان)</label><input id="pMonthly" type="number" min="0" placeholder="مثلاً ۲۵۰۰۰۰">
+  <label>قیمت خرید دائمی (تومان، اختیاری)</label><input id="pLifetime" type="number" min="0" placeholder="مثلاً ۱۲۰۰۰۰۰">
+  <label>لینک سایت یا صفحه خرید</label><input id="pUrl" type="url" placeholder="https://example.com">
+  <div class="modalbuttons"><button class="primary" onclick="addProduct()">افزودن محصول</button><button class="secondary" onclick="logoutAdmin()">خروج مدیر</button></div>
+  <h3 style="font-size:15px;margin:22px 0 5px">محصولات فعلی</h3><div id="adminList" class="adminlist"></div>
+  <div class="notice">تغییرات محصولات روی سرور ذخیره می‌شوند و پس از بارگذاری مجدد نیز باقی می‌مانند. پرداخت واقعی هنوز راه‌اندازی نشده است.</div>
+ </div>
+</div></div>
+<script>
+let products=[];
+let isAdmin=false;
+let currentUser=JSON.parse(localStorage.getItem("wa_current_user")||"null");
+let accountMode="login";
+const fa=n=>Number(n||0).toLocaleString("fa-IR");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(url,options={}){
+ const response=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
+ let data={};try{data=await response.json()}catch(e){}
+ if(!response.ok)throw new Error(data.error||"خطا در ارتباط با سرور");
+ return data;
+}
+async function loadProducts(){
+ try{products=await api("/api/products");renderProducts();renderAdminList();}
+ catch(e){document.getElementById("products").innerHTML='<div class="empty">بارگذاری محصولات ناموفق بود. صفحه را دوباره بارگذاری کن.</div>';}
+}
+function renderProducts(){
+ const q=document.getElementById("search").value.trim().toLowerCase();
+ const cat=document.getElementById("category").value;
+ const list=products.filter(p=>(!cat||p.category===cat)&&(!q||(p.name+" "+p.desc+" "+p.category).toLowerCase().includes(q)));
+ document.getElementById("productCount").textContent=fa(products.length);
+ document.getElementById("products").innerHTML=list.length?list.map(p=>`<article class="card"><div class="cardtop"><div class="logo">${esc(p.name.slice(0,1).toUpperCase())}</div><span class="tag">${esc(p.tag||p.category)}</span></div><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="price">قیمت فعلی: ${fa(p.price)} تومان</div><div class="cardactions">${p.comingSoon?'<button class="secondary" disabled style="opacity:.8;cursor:not-allowed">پس از تکمیل عرضه می‌شود</button>':`<button class="primary" onclick="purchaseProduct(${p.id})">${(currentUser||isAdmin)?'مشاهده / خرید':'ورود برای خرید'}</button>`}</div></article>`).join(""):'<div class="empty">موردی پیدا نشد. عبارت دیگری جست‌وجو کن.</div>';
+}
+function purchaseProduct(id){
+ if(!currentUser&&!isAdmin){openAccount();alert("برای خرید ابتدا وارد حساب کاربری شو یا ثبت‌نام کن.");return}
+ const p=products.find(x=>x.id===id);if(!p)return;
+ if(p.comingSoon){alert("این محصول هنوز در حال توسعه است.");return}
+ alert("درگاه پرداخت هنوز فعال نیست؛ در این مرحله هیچ مبلغی دریافت نمی‌شود.");
+}
+function openAccount(){document.getElementById("accountOverlay").classList.add("show");updateAccountUI()}
+function closeAccount(){document.getElementById("accountOverlay").classList.remove("show")}
+function toggleAccountMode(){
+ accountMode=accountMode==="login"?"signup":"login";
+ document.getElementById("accountTitle").textContent=accountMode==="login"?"ورود به Web Assint":"ساخت حساب کاربری";
+ document.getElementById("signupNameWrap").style.display=accountMode==="signup"?"block":"none";
+ document.getElementById("accountSubmit").textContent=accountMode==="login"?"ورود":"ثبت‌نام";
+ document.getElementById("accountSwitchText").textContent=accountMode==="login"?"حساب نداری؟":"قبلاً حساب ساختی؟";
+ document.getElementById("accountSwitchLink").textContent=accountMode==="login"?"ثبت‌نام کن":"وارد شو";
+ document.getElementById("accountPassword").autocomplete=accountMode==="login"?"current-password":"new-password";
+}
+function updateAccountUI(){
+ const logged=!!currentUser;
+ document.getElementById("accountForm").style.display=logged?"none":"block";
+ document.getElementById("accountLoggedIn").style.display=logged?"block":"none";
+ document.getElementById("accountButton").textContent=logged?(currentUser.name||"حساب من"):"ورود / ثبت‌نام";
+ document.getElementById("dashboardButton").style.display=logged?"inline-block":"none";
+ document.getElementById("accountWelcome").textContent=logged?("سلام "+(currentUser.name||"کاربر")+"! وارد حساب خودت شده‌ای."):"";
+}
+function submitAccount(){
+ const email=document.getElementById("accountEmail").value.trim().toLowerCase(),password=document.getElementById("accountPassword").value,name=document.getElementById("signupName").value.trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert("یک ایمیل معتبر وارد کن.");return}
+ if(password.length<8){alert("رمز عبور باید حداقل ۸ کاراکتر باشد.");return}
+ const users=JSON.parse(localStorage.getItem("wa_users")||"[]");
+ if(accountMode==="signup"){
+  if(!name){alert("نام نمایشی را وارد کن.");return}
+  if(users.some(u=>u.email===email)){alert("این ایمیل قبلاً ثبت شده است. وارد شو.");return}
+  users.push({email,password,name});localStorage.setItem("wa_users",JSON.stringify(users));currentUser={email,name};localStorage.setItem("wa_current_user",JSON.stringify(currentUser));
+ }else{
+  const user=users.find(u=>u.email===email&&u.password===password);if(!user){alert("ایمیل یا رمز عبور اشتباه است.");return}
+  currentUser={email:user.email,name:user.name};localStorage.setItem("wa_current_user",JSON.stringify(currentUser));
+ }
+ document.getElementById("accountPassword").value="";updateAccountUI();renderProducts();closeAccount();
+}
+function logoutUser(){currentUser=null;localStorage.removeItem("wa_current_user");updateAccountUI();renderProducts();closeAccount()}
+function openDashboard(){if(!currentUser&&!isAdmin){openAccount();return}document.getElementById("dashboardOverlay").classList.add("show");renderDashboard();showDashboardTab("profile")}
+function closeDashboard(){document.getElementById("dashboardOverlay").classList.remove("show")}
+function userOrders(){const all=JSON.parse(localStorage.getItem("wa_orders")||"{}");return currentUser?(all[currentUser.email]||[]):[]}
+function userSubscriptions(){const all=JSON.parse(localStorage.getItem("wa_subscriptions")||"{}");return currentUser?(all[currentUser.email]||[]):[]}
+function renderDashboard(){const orders=userOrders(),subs=userSubscriptions();document.getElementById("dashboardSubtitle").textContent=isAdmin&&!currentUser?"مدیر اصلی":("خوش آمدی، "+(currentUser?.name||"مدیر"));document.getElementById("dashOrders").textContent=fa(orders.length);document.getElementById("dashSubs").textContent=fa(subs.filter(s=>new Date(s.expiresAt)>new Date()).length);document.getElementById("dashStatus").textContent=isAdmin?"مدیر":"فعال";}
+function showDashboardTab(tab){const box=document.getElementById("dashboardContent");if(tab==="profile")box.innerHTML=`<h3 style="margin:0 0 10px">اطلاعات حساب</h3><p>نام: <b>${esc(currentUser?.name||"مدیر اصلی")}</b></p><p>ایمیل: <b>${esc(currentUser?.email||"حساب مالک سایت")}</b></p><p>نوع دسترسی: ${isAdmin?"مدیر":"عضو Web Assint"}</p>`;else if(tab==="orders"){const orders=userOrders();box.innerHTML='<h3>تاریخچه سفارش‌ها</h3>'+(orders.length?orders.map(o=>`<div class="adminitem">${esc(o.product)} — ${esc(o.date)} <b>${esc(o.status||"در انتظار پرداخت")}</b></div>`).join(""):'<p>هنوز سفارشی ثبت نشده است.</p>')}else{const subs=userSubscriptions();box.innerHTML='<h3>اشتراک‌های من</h3>'+(subs.length?subs.map(s=>`<div class="adminitem">${esc(s.product)} — انقضا: ${esc(s.expiresAt)}</div>`).join(""):'<p>هنوز اشتراکی خریداری نکرده‌ای.</p>')}}
+async function openAdmin(){document.getElementById("adminOverlay").classList.add("show");try{const status=await api("/api/admin/status");isAdmin=status.isAdmin;document.getElementById("loginBox").style.display=isAdmin?"none":"block";document.getElementById("adminBox").style.display=isAdmin?"block":"none";if(isAdmin)renderAdminList()}catch(e){alert(e.message)}}
+function closeAdmin(){document.getElementById("adminOverlay").classList.remove("show")}
+async function loginAdmin(){
+ try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({username:document.getElementById("adminUser").value.trim(),password:document.getElementById("adminPass").value})});isAdmin=true;document.getElementById("adminPass").value="";document.getElementById("loginBox").style.display="none";document.getElementById("adminBox").style.display="block";updateAccountUI();renderProducts();renderAdminList();}
+ catch(e){alert(e.message)}
+}
+async function logoutAdmin(){try{await api("/api/admin/logout",{method:"POST",body:"{}"})}catch(e){}isAdmin=false;document.getElementById("loginBox").style.display="block";document.getElementById("adminBox").style.display="none";updateAccountUI();renderProducts();closeAdmin()}
+async function updateFridayPrice(){
+ if(!isAdmin)return;const friday=products.find(p=>p.name==="Friday AI"),value=Number(document.getElementById("fridayPrice").value);if(!friday||!Number.isFinite(value)||value<0){alert("قیمت معتبر وارد کن.");return}
+ try{const data=await api(`/api/admin/products/${friday.id}`,{method:"PUT",body:JSON.stringify({...friday,price:Math.round(value)})});products=products.map(p=>p.id===friday.id?data.product:p);renderProducts();renderAdminList();alert("قیمت Friday AI روی سرور ذخیره شد.")}catch(e){alert(e.message)}
+}
+async function addProduct(){
+ if(!isAdmin)return;const name=document.getElementById("pName").value.trim(),desc=document.getElementById("pDesc").value.trim(),url=document.getElementById("pUrl").value.trim();const monthly=Number(document.getElementById("pMonthly").value||0),lifetime=Number(document.getElementById("pLifetime").value||0);
+ if(!name||!desc){alert("نام و توضیحات محصول را وارد کن.");return}
+ try{const data=await api("/api/admin/products",{method:"POST",body:JSON.stringify({name,category:document.getElementById("pCategory").value,desc,url,price:lifetime||monthly,tag:"جدید",comingSoon:false})});products.unshift(data.product);persistView();["pName","pDesc","pUrl","pMonthly","pLifetime"].forEach(id=>document.getElementById(id).value="");}catch(e){alert(e.message)}
+}
+function persistView(){renderProducts();renderAdminList()}
+async function renderAdminList(){
+ if(!isAdmin)return;const friday=products.find(p=>p.name==="Friday AI");document.getElementById("fridayPrice").value=friday?friday.price:1000000;
+ document.getElementById("adminList").innerHTML=products.length?products.map(p=>`<div class="adminitem"><span>${esc(p.name)} — ${fa(p.price)} تومان</span><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="secondary small" onclick="editProduct(${p.id})">ویرایش</button><button class="danger small" onclick="removeProduct(${p.id})">حذف</button></div></div>`).join(""):"<p>هنوز محصولی وجود ندارد.</p>";
+}
+async function editProduct(id){
+ if(!isAdmin)return;const p=products.find(x=>x.id===id);if(!p)return;const name=prompt("نام محصول:",p.name);if(name===null)return;const description=prompt("توضیحات جدید:",p.desc||"");if(description===null)return;const priceText=prompt("قیمت جدید به تومان:",String(p.price??0));if(priceText===null)return;const normalized=priceText.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));const price=Number(normalized.replace(/[,٬\s]/g,""));if(!Number.isFinite(price)||price<0){alert("قیمت معتبر وارد کن.");return}
+ try{const data=await api(`/api/admin/products/${id}`,{method:"PUT",body:JSON.stringify({...p,name:name.trim(),desc:description.trim(),price:Math.round(price)})});products=products.map(x=>x.id===id?data.product:x);persistView();alert("محصول روی سرور به‌روزرسانی شد.")}catch(e){alert(e.message)}
+}
+async function removeProduct(id){if(!isAdmin||!confirm("این محصول حذف شود؟"))return;try{await api(`/api/admin/products/${id}`,{method:"DELETE"});products=products.filter(p=>p.id!==id);persistView()}catch(e){alert(e.message)}}
+(async()=>{await loadProducts();try{const status=await api("/api/admin/status");isAdmin=status.isAdmin;if(isAdmin){document.getElementById("loginBox").style.display="none";document.getElementById("adminBox").style.display="block";renderAdminList()}}catch(e){}updateAccountUI()})();
+</script>
+</body>
+</html>
