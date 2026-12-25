@@ -40,8 +40,8 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
   </div>
 </div></header>
 <div class="container" style="padding-top:14px">
- <div style="border:1px solid #263b58;background:#111b30;color:#c7d2fe;border-radius:12px;padding:12px 15px;font-size:13px">
-  <b>Web Assint:</b> فهرست محصولات و پنل مدیریت به سرور متصل است. پرداخت آنلاین هنوز فعال نشده است.
+ <div style="border:1px solid #8a6428;background:#332611;color:#ffe2a3;border-radius:12px;padding:12px 15px;font-size:13px">
+  <b>نسخه آزمایشی فروشگاه:</b> این بسته هنوز به سرور، پایگاه‌داده یا درگاه واقعی زرین‌پال متصل نیست. هیچ پرداخت واقعی انجام نمی‌شود و اطلاعات ورود/مدیریت فقط در همین مرورگر آزمایش می‌شوند.
  </div>
 </div>
 <main>
@@ -109,7 +109,7 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
 
 <div class="overlay" id="adminOverlay" onclick="if(event.target===this)closeAdmin()"><div class="modal">
  <h2>پنل مدیریت Web Assint</h2>
- <div id="loginBox"><p style="color:var(--muted);font-size:13px">با اطلاعات مدیر تعریف‌شده در تنظیمات امن سرور وارد شو.</p><label>نام کاربری</label><input id="adminUser" value="admin123" autocomplete="username"><label>رمز مدیر</label><input id="adminPass" type="password" autocomplete="current-password" placeholder="رمز مدیریت"><div class="modalbuttons"><button class="primary" onclick="loginAdmin()">ورود</button><button class="secondary" onclick="closeAdmin()">بستن</button></div></div>
+ <div id="loginBox"><p style="color:var(--muted);font-size:13px">برای ورود مدیر، رمز آزمایشی را وارد کن.</p><label>رمز مدیر</label><input id="adminPass" type="password" placeholder="رمز مدیر"><div class="modalbuttons"><button class="primary" onclick="loginAdmin()">ورود</button><button class="secondary" onclick="closeAdmin()">بستن</button></div><div class="notice">رمز این پنل در کد صفحه قرار دارد و امنیت واقعی ندارد؛ فقط برای نمایش محلی است و هرگز روی سایت عمومی استفاده نشود.</div></div>
  <div id="adminBox" style="display:none">
   <div class="feature" style="margin-bottom:14px">
    <b>مدیریت قیمت Friday AI (فقط مالک)</b>
@@ -125,26 +125,22 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
   <label>لینک سایت یا صفحه خرید</label><input id="pUrl" type="url" placeholder="https://example.com">
   <div class="modalbuttons"><button class="primary" onclick="addProduct()">افزودن محصول</button><button class="secondary" onclick="logoutAdmin()">خروج مدیر</button></div>
   <h3 style="font-size:15px;margin:22px 0 5px">محصولات فعلی</h3><div id="adminList" class="adminlist"></div>
-  <div class="notice">تغییرات محصولات روی سرور ذخیره می‌شوند و پس از بارگذاری مجدد نیز باقی می‌مانند. پرداخت واقعی هنوز راه‌اندازی نشده است.</div>
+  <div class="notice">اطلاعات فقط در حافظه مرورگر همین دستگاه ذخیره می‌شوند. این پنل از دستگاه دیگر همگام نمی‌شود و برای انتشار عمومی مناسب نیست.</div>
  </div>
 </div></div>
 <script>
-let products=[];
+const seed=[
+ {id:1,name:"Friday AI",category:"دستیار هوشمند",desc:"دستیار هوشمند فرایدی؛ نسخه در حال توسعه است. پس از تکمیل، امکان خرید و استفاده از آن فعال می‌شود.",price:1000000,url:"",tag:"در حال توسعه",comingSoon:true}
+];
+let stored=JSON.parse(localStorage.getItem("wa_products")||"null");
+let products=stored&&stored.length?stored:seed;
+if(!stored||!stored.length){localStorage.setItem("wa_products",JSON.stringify(seed))}
 let isAdmin=false;
 let currentUser=JSON.parse(localStorage.getItem("wa_current_user")||"null");
 let accountMode="login";
 const fa=n=>Number(n||0).toLocaleString("fa-IR");
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(url,options={}){
- const response=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});
- let data={};try{data=await response.json()}catch(e){}
- if(!response.ok)throw new Error(data.error||"خطا در ارتباط با سرور");
- return data;
-}
-async function loadProducts(){
- try{products=await api("/api/products");renderProducts();renderAdminList();}
- catch(e){document.getElementById("products").innerHTML='<div class="empty">بارگذاری محصولات ناموفق بود. صفحه را دوباره بارگذاری کن.</div>';}
-}
+function persistProducts(){localStorage.setItem("wa_products",JSON.stringify(products));renderProducts();renderAdminList()}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function renderProducts(){
  const q=document.getElementById("search").value.trim().toLowerCase();
  const cat=document.getElementById("category").value;
@@ -152,11 +148,12 @@ function renderProducts(){
  document.getElementById("productCount").textContent=fa(products.length);
  document.getElementById("products").innerHTML=list.length?list.map(p=>`<article class="card"><div class="cardtop"><div class="logo">${esc(p.name.slice(0,1).toUpperCase())}</div><span class="tag">${esc(p.tag||p.category)}</span></div><h3>${esc(p.name)}</h3><p>${esc(p.desc)}</p><div class="price">قیمت فعلی: ${fa(p.price)} تومان</div><div class="cardactions">${p.comingSoon?'<button class="secondary" disabled style="opacity:.8;cursor:not-allowed">پس از تکمیل عرضه می‌شود</button>':`<button class="primary" onclick="purchaseProduct(${p.id})">${(currentUser||isAdmin)?'مشاهده / خرید':'ورود برای خرید'}</button>`}</div></article>`).join(""):'<div class="empty">موردی پیدا نشد. عبارت دیگری جست‌وجو کن.</div>';
 }
+function openProduct(url){let u=decodeURIComponent(url||"");if(!u){alert("لینک این محصول هنوز ثبت نشده است.");return}try{let x=new URL(u);if(["https:","http:"].includes(x.protocol))window.open(x.href,"_blank","noopener");else alert("لینک معتبر نیست.")}catch(e){alert("لینک معتبر نیست.")}}
 function purchaseProduct(id){
  if(!currentUser&&!isAdmin){openAccount();alert("برای خرید ابتدا وارد حساب کاربری شو یا ثبت‌نام کن.");return}
  const p=products.find(x=>x.id===id);if(!p)return;
- if(p.comingSoon){alert("این محصول هنوز در حال توسعه است.");return}
- alert("درگاه پرداخت هنوز فعال نیست؛ در این مرحله هیچ مبلغی دریافت نمی‌شود.");
+ if(p.comingSoon){alert("Friday AI هنوز در حال توسعه است و خرید آن بعد از تکمیل فعال می‌شود.");return}
+ alert("پرداخت در این نسخه غیرفعال است. برای راه‌اندازی واقعی، مالک قانونی/سرپرست باید درگاه را از طریق سرور امن و با تأیید تراکنش راه‌اندازی کند.");
 }
 function openAccount(){document.getElementById("accountOverlay").classList.add("show");updateAccountUI()}
 function closeAccount(){document.getElementById("accountOverlay").classList.remove("show")}
@@ -178,16 +175,20 @@ function updateAccountUI(){
  document.getElementById("accountWelcome").textContent=logged?("سلام "+(currentUser.name||"کاربر")+"! وارد حساب خودت شده‌ای."):"";
 }
 function submitAccount(){
- const email=document.getElementById("accountEmail").value.trim().toLowerCase(),password=document.getElementById("accountPassword").value,name=document.getElementById("signupName").value.trim();
+ const email=document.getElementById("accountEmail").value.trim().toLowerCase();
+ const password=document.getElementById("accountPassword").value;
+ const name=document.getElementById("signupName").value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert("یک ایمیل معتبر وارد کن.");return}
  if(password.length<8){alert("رمز عبور باید حداقل ۸ کاراکتر باشد.");return}
  const users=JSON.parse(localStorage.getItem("wa_users")||"[]");
  if(accountMode==="signup"){
   if(!name){alert("نام نمایشی را وارد کن.");return}
   if(users.some(u=>u.email===email)){alert("این ایمیل قبلاً ثبت شده است. وارد شو.");return}
-  users.push({email,password,name});localStorage.setItem("wa_users",JSON.stringify(users));currentUser={email,name};localStorage.setItem("wa_current_user",JSON.stringify(currentUser));
+  users.push({email,password,name});localStorage.setItem("wa_users",JSON.stringify(users));
+  currentUser={email,name};localStorage.setItem("wa_current_user",JSON.stringify(currentUser));
  }else{
-  const user=users.find(u=>u.email===email&&u.password===password);if(!user){alert("ایمیل یا رمز عبور اشتباه است.");return}
+  const user=users.find(u=>u.email===email&&u.password===password);
+  if(!user){alert("ایمیل یا رمز عبور اشتباه است.");return}
   currentUser={email:user.email,name:user.name};localStorage.setItem("wa_current_user",JSON.stringify(currentUser));
  }
  document.getElementById("accountPassword").value="";updateAccountUI();renderProducts();closeAccount();
@@ -197,35 +198,66 @@ function openDashboard(){if(!currentUser&&!isAdmin){openAccount();return}documen
 function closeDashboard(){document.getElementById("dashboardOverlay").classList.remove("show")}
 function userOrders(){const all=JSON.parse(localStorage.getItem("wa_orders")||"{}");return currentUser?(all[currentUser.email]||[]):[]}
 function userSubscriptions(){const all=JSON.parse(localStorage.getItem("wa_subscriptions")||"{}");return currentUser?(all[currentUser.email]||[]):[]}
-function renderDashboard(){const orders=userOrders(),subs=userSubscriptions();document.getElementById("dashboardSubtitle").textContent=isAdmin&&!currentUser?"مدیر اصلی":("خوش آمدی، "+(currentUser?.name||"مدیر"));document.getElementById("dashOrders").textContent=fa(orders.length);document.getElementById("dashSubs").textContent=fa(subs.filter(s=>new Date(s.expiresAt)>new Date()).length);document.getElementById("dashStatus").textContent=isAdmin?"مدیر":"فعال";}
-function showDashboardTab(tab){const box=document.getElementById("dashboardContent");if(tab==="profile")box.innerHTML=`<h3 style="margin:0 0 10px">اطلاعات حساب</h3><p>نام: <b>${esc(currentUser?.name||"مدیر اصلی")}</b></p><p>ایمیل: <b>${esc(currentUser?.email||"حساب مالک سایت")}</b></p><p>نوع دسترسی: ${isAdmin?"مدیر":"عضو Web Assint"}</p>`;else if(tab==="orders"){const orders=userOrders();box.innerHTML='<h3>تاریخچه سفارش‌ها</h3>'+(orders.length?orders.map(o=>`<div class="adminitem">${esc(o.product)} — ${esc(o.date)} <b>${esc(o.status||"در انتظار پرداخت")}</b></div>`).join(""):'<p>هنوز سفارشی ثبت نشده است.</p>')}else{const subs=userSubscriptions();box.innerHTML='<h3>اشتراک‌های من</h3>'+(subs.length?subs.map(s=>`<div class="adminitem">${esc(s.product)} — انقضا: ${esc(s.expiresAt)}</div>`).join(""):'<p>هنوز اشتراکی خریداری نکرده‌ای.</p>')}}
-async function openAdmin(){document.getElementById("adminOverlay").classList.add("show");try{const status=await api("/api/admin/status");isAdmin=status.isAdmin;document.getElementById("loginBox").style.display=isAdmin?"none":"block";document.getElementById("adminBox").style.display=isAdmin?"block":"none";if(isAdmin)renderAdminList()}catch(e){alert(e.message)}}
+function renderDashboard(){
+ const orders=userOrders(),subs=userSubscriptions();
+ document.getElementById("dashboardSubtitle").textContent=isAdmin&&!currentUser?"مدیر اصلی":("خوش آمدی، "+(currentUser?.name||"مدیر"));
+ document.getElementById("dashOrders").textContent=fa(orders.length);
+ document.getElementById("dashSubs").textContent=fa(subs.filter(s=>new Date(s.expiresAt)>new Date()).length);
+ document.getElementById("dashStatus").textContent=isAdmin?"مدیر":"فعال";
+}
+function showDashboardTab(tab){
+ const box=document.getElementById("dashboardContent");
+ if(tab==="profile")box.innerHTML=`<h3 style="margin:0 0 10px">اطلاعات حساب</h3><p>نام: <b>${esc(currentUser?.name||"مدیر اصلی")}</b></p><p>ایمیل: <b>${esc(currentUser?.email||"حساب مالک سایت")}</b></p><p>نوع دسترسی: ${isAdmin?"مالک سایت":"عضو Web Assint"}</p>`;
+ else if(tab==="orders"){const orders=userOrders();box.innerHTML='<h3>تاریخچه سفارش‌ها</h3>'+(orders.length?orders.map(o=>`<div class="adminitem">${esc(o.product)} — ${esc(o.date)} <b>${esc(o.status||"در انتظار پرداخت")}</b></div>`).join(""):'<p>هنوز سفارشی ثبت نشده است.</p>')}
+ else {const subs=userSubscriptions();box.innerHTML='<h3>اشتراک‌های من</h3>'+(subs.length?subs.map(s=>`<div class="adminitem">${esc(s.product)} — انقضا: ${esc(s.expiresAt)}</div>`).join(""):'<p>هنوز اشتراکی خریداری نکرده‌ای.</p>')}
+}
+function openAdmin(){document.getElementById("adminOverlay").classList.add("show")}
 function closeAdmin(){document.getElementById("adminOverlay").classList.remove("show")}
-async function loginAdmin(){
- try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({username:document.getElementById("adminUser").value.trim(),password:document.getElementById("adminPass").value})});isAdmin=true;document.getElementById("adminPass").value="";document.getElementById("loginBox").style.display="none";document.getElementById("adminBox").style.display="block";updateAccountUI();renderProducts();renderAdminList();}
- catch(e){alert(e.message)}
+function loginAdmin(){
+ if(document.getElementById("adminPass").value==="admin123"){
+  isAdmin=true;document.getElementById("loginBox").style.display="none";document.getElementById("adminBox").style.display="block";
+  updateAccountUI();renderProducts();renderAdminList();
+ }else alert("رمز واردشده درست نیست.");
 }
-async function logoutAdmin(){try{await api("/api/admin/logout",{method:"POST",body:"{}"})}catch(e){}isAdmin=false;document.getElementById("loginBox").style.display="block";document.getElementById("adminBox").style.display="none";updateAccountUI();renderProducts();closeAdmin()}
-async function updateFridayPrice(){
- if(!isAdmin)return;const friday=products.find(p=>p.name==="Friday AI"),value=Number(document.getElementById("fridayPrice").value);if(!friday||!Number.isFinite(value)||value<0){alert("قیمت معتبر وارد کن.");return}
- try{const data=await api(`/api/admin/products/${friday.id}`,{method:"PUT",body:JSON.stringify({...friday,price:Math.round(value)})});products=products.map(p=>p.id===friday.id?data.product:p);renderProducts();renderAdminList();alert("قیمت Friday AI روی سرور ذخیره شد.")}catch(e){alert(e.message)}
+function logoutAdmin(){isAdmin=false;document.getElementById("adminPass").value="";document.getElementById("loginBox").style.display="block";document.getElementById("adminBox").style.display="none";updateAccountUI();renderProducts();closeAdmin()}
+function updateFridayPrice(){
+ if(!isAdmin){alert("فقط مالک سایت می‌تواند قیمت را تغییر دهد.");return}
+ const friday=products.find(p=>p.name==="Friday AI");
+ const value=Number(document.getElementById("fridayPrice").value);
+ if(!friday||!Number.isFinite(value)||value<0){alert("قیمت معتبر وارد کن.");return}
+ friday.price=Math.round(value);persistProducts();alert("قیمت Friday AI به‌روزرسانی شد.");
 }
-async function addProduct(){
- if(!isAdmin)return;const name=document.getElementById("pName").value.trim(),desc=document.getElementById("pDesc").value.trim(),url=document.getElementById("pUrl").value.trim();const monthly=Number(document.getElementById("pMonthly").value||0),lifetime=Number(document.getElementById("pLifetime").value||0);
+function addProduct(){
+ if(!isAdmin)return;
+ const name=document.getElementById("pName").value.trim(),desc=document.getElementById("pDesc").value.trim(),url=document.getElementById("pUrl").value.trim();
+ const monthly=Number(document.getElementById("pMonthly").value||0),lifetime=Number(document.getElementById("pLifetime").value||0);
  if(!name||!desc){alert("نام و توضیحات محصول را وارد کن.");return}
- try{const data=await api("/api/admin/products",{method:"POST",body:JSON.stringify({name,category:document.getElementById("pCategory").value,desc,url,price:lifetime||monthly,tag:"جدید",comingSoon:false})});products.unshift(data.product);persistView();["pName","pDesc","pUrl","pMonthly","pLifetime"].forEach(id=>document.getElementById(id).value="");}catch(e){alert(e.message)}
+ if(url){try{const u=new URL(url);if(!["http:","https:"].includes(u.protocol))throw 0}catch(e){alert("لینک باید معتبر و با http یا https باشد.");return}}
+ products.unshift({id:Date.now(),name,category:document.getElementById("pCategory").value,desc,url,price:lifetime||monthly,tag:"جدید",comingSoon:false});persistProducts();
+ ["pName","pDesc","pUrl","pMonthly","pLifetime"].forEach(id=>document.getElementById(id).value="");
 }
-function persistView(){renderProducts();renderAdminList()}
-async function renderAdminList(){
- if(!isAdmin)return;const friday=products.find(p=>p.name==="Friday AI");document.getElementById("fridayPrice").value=friday?friday.price:1000000;
+function renderAdminList(){
+ if(!isAdmin)return;
+ const friday=products.find(p=>p.name==="Friday AI");
+ document.getElementById("fridayPrice").value=friday?friday.price:1000000;
  document.getElementById("adminList").innerHTML=products.length?products.map(p=>`<div class="adminitem"><span>${esc(p.name)} — ${fa(p.price)} تومان</span><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="secondary small" onclick="editProduct(${p.id})">ویرایش</button><button class="danger small" onclick="removeProduct(${p.id})">حذف</button></div></div>`).join(""):"<p>هنوز محصولی وجود ندارد.</p>";
 }
-async function editProduct(id){
- if(!isAdmin)return;const p=products.find(x=>x.id===id);if(!p)return;const name=prompt("نام محصول:",p.name);if(name===null)return;const description=prompt("توضیحات جدید:",p.desc||"");if(description===null)return;const priceText=prompt("قیمت جدید به تومان:",String(p.price??0));if(priceText===null)return;const normalized=priceText.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));const price=Number(normalized.replace(/[,٬\s]/g,""));if(!Number.isFinite(price)||price<0){alert("قیمت معتبر وارد کن.");return}
- try{const data=await api(`/api/admin/products/${id}`,{method:"PUT",body:JSON.stringify({...p,name:name.trim(),desc:description.trim(),price:Math.round(price)})});products=products.map(x=>x.id===id?data.product:x);persistView();alert("محصول روی سرور به‌روزرسانی شد.")}catch(e){alert(e.message)}
+function editProduct(id){
+ if(!isAdmin)return;
+ const p=products.find(x=>x.id===id);if(!p)return;
+ const description=prompt("توضیحات جدید محصول را وارد کن:",p.desc||"");
+ if(description===null)return;
+ const priceText=prompt("قیمت جدید محصول به تومان:",String(p.price??0));
+ if(priceText===null)return;
+ const normalized=priceText.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+ const price=Number(normalized.replace(/[,٬\s]/g,""));
+ if(!Number.isFinite(price)||price<0){alert("قیمت معتبر وارد کن.");return;}
+ p.desc=description.trim();p.price=Math.round(price);
+ persistProducts();
+ alert("توضیحات و قیمت محصول با موفقیت به‌روزرسانی شد.");
 }
-async function removeProduct(id){if(!isAdmin||!confirm("این محصول حذف شود؟"))return;try{await api(`/api/admin/products/${id}`,{method:"DELETE"});products=products.filter(p=>p.id!==id);persistView()}catch(e){alert(e.message)}}
-(async()=>{await loadProducts();try{const status=await api("/api/admin/status");isAdmin=status.isAdmin;if(isAdmin){document.getElementById("loginBox").style.display="none";document.getElementById("adminBox").style.display="block";renderAdminList()}}catch(e){}updateAccountUI()})();
+function removeProduct(id){if(!isAdmin)return;if(confirm("این محصول حذف شود؟")){products=products.filter(p=>p.id!==id);persistProducts()}}
+renderProducts();updateAccountUI();
 </script>
 </body>
 </html>
