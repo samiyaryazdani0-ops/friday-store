@@ -3,203 +3,209 @@ import sqlite3
 import secrets
 from functools import wraps
 from datetime import datetime
-from flask import (
-    Flask, request, redirect, url_for, session, flash,
-    render_template_string, abort
-)
+from flask import Flask, request, jsonify, session, render_template
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
-
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=True)
 DB_PATH = os.environ.get("DATABASE_PATH", "web_assistant.db")
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin123")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")  # Set this in Render Environment Variables.
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
+
 
 def db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
+
 def init_db():
     with db() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS product (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                name TEXT NOT NULL,
-                description TEXT NOT NULL,
-                price INTEGER NOT NULL
-            )
-        """)
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS orders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                customer_name TEXT NOT NULL,
-                product_name TEXT NOT NULL,
-                amount INTEGER NOT NULL,
-                status TEXT NOT NULL DEFAULT 'در انتظار بررسی',
-                created_at TEXT NOT NULL
-            )
-        """)
-        existing = conn.execute("SELECT id FROM product WHERE id=1").fetchone()
-        if not existing:
+        conn.execute("""CREATE TABLE IF NOT EXISTS store_products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            description TEXT NOT NULL,
+            price INTEGER NOT NULL DEFAULT 0,
+            url TEXT NOT NULL DEFAULT '',
+            tag TEXT NOT NULL DEFAULT 'جدید',
+            coming_soon INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS store_orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_name TEXT NOT NULL,
+            product_id INTEGER,
+            product_name TEXT NOT NULL,
+            amount INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'در انتظار بررسی',
+            created_at TEXT NOT NULL
+        )""")
+        count = conn.execute("SELECT COUNT(*) AS n FROM store_products").fetchone()["n"]
+        if count == 0:
             conn.execute(
-                "INSERT INTO product (id, name, description, price) VALUES (1, ?, ?, ?)",
-                ("Friday Assistant", "دستیار هوشمند Friday؛ توضیحات محصول را از پنل مدیریت ویرایش کنید.", 1_000_000)
+                """INSERT INTO store_products
+                (name, category, description, price, url, tag, coming_soon, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                ("Friday AI", "دستیار هوشمند", "دستیار هوشمند فرایدی؛ نسخه در حال توسعه است.",
+                 1000000, "", "در حال توسعه", 1, datetime.now().isoformat(timespec="seconds"))
             )
 
+
 init_db()
+
 
 def admin_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if not session.get("is_admin"):
-            return redirect(url_for("admin_login"))
+            return jsonify({"ok": False, "error": "ابتدا وارد پنل مدیریت شو."}), 401
         return fn(*args, **kwargs)
     return wrapper
 
-BASE_STYLE = """
-<style>
-*{box-sizing:border-box}body{margin:0;background:#101923;color:#edf3f8;font-family:Tahoma,Arial,sans-serif}
-.wrap{max-width:900px;margin:40px auto;padding:20px}.card{background:#1b2a38;border:1px solid #304658;border-radius:16px;padding:24px;margin:16px 0}
-h1,h2{color:#fff}p{line-height:2;color:#d4e0e9}.muted{color:#9fb1bf}
-.price{font-size:26px;font-weight:bold;color:#8ee0c1}input,textarea{width:100%;padding:12px;margin:8px 0 16px;border-radius:8px;border:1px solid #496174;background:#101923;color:white}
-button,.btn{display:inline-block;background:#23866b;color:white;padding:11px 18px;border:0;border-radius:8px;text-decoration:none;cursor:pointer;font:inherit}
-.secondary{background:#40576a}.danger{background:#9c4545}label{display:block;color:#dce7ef}
-table{width:100%;border-collapse:collapse;margin-top:12px}td,th{padding:10px;border-bottom:1px solid #40576a;text-align:right}
-.notice{background:#283d4d;padding:12px;border-radius:8px;margin:12px 0}.nav{display:flex;gap:10px;flex-wrap:wrap}
-</style>
-"""
 
-HOME = BASE_STYLE + """
-<div class="wrap">
-  <div class="nav"><span class="muted">Web Assistant</span><span style="margin-right:auto"></span><a class="btn secondary" href="{{ url_for('admin_login') }}">ورود مدیریت</a></div>
-  <div class="card">
-    <h1>فروشگاه Web Assistant</h1>
-    <p class="muted">به فروشگاه خوش آمدید.</p>
-    <h2>{{ product['name'] }}</h2>
-    <p>{{ product['description'] }}</p>
-    <div class="price">{{ '{:,}'.format(product['price']) }} تومان</div>
-    <form method="post" action="{{ url_for('create_order') }}">
-      <label>نام مشتری</label>
-      <input name="customer_name" maxlength="80" required placeholder="نام">
-      <button type="submit">ثبت درخواست خرید آزمایشی</button>
-    </form>
-    <div class="notice">این نسخه برای آزمایش ثبت سفارش است؛ پرداخت واقعی در آن فعال نیست.</div>
-  </div>
-</div>
-"""
+def product_dict(row):
+    return {
+        "id": row["id"], "name": row["name"], "category": row["category"],
+        "desc": row["description"], "price": row["price"], "url": row["url"],
+        "tag": row["tag"], "comingSoon": bool(row["coming_soon"])
+    }
 
-LOGIN = BASE_STYLE + """
-<div class="wrap"><div class="card">
-<h1>ورود مدیر</h1>
-{% for msg in get_flashed_messages() %}<div class="notice">{{ msg }}</div>{% endfor %}
-<form method="post">
-<label>نام کاربری</label><input name="username" required>
-<label>رمز عبور</label><input name="password" type="password" required>
-<button type="submit">ورود</button>
-<a class="btn secondary" href="{{ url_for('home') }}">بازگشت</a>
-</form>
-</div></div>
-"""
-
-ADMIN = BASE_STYLE + """
-<div class="wrap">
-<div class="nav"><h1>پنل مدیریت</h1><span style="margin-right:auto"></span><a class="btn secondary" href="{{ url_for('home') }}">مشاهده سایت</a><a class="btn danger" href="{{ url_for('admin_logout') }}">خروج</a></div>
-{% for msg in get_flashed_messages() %}<div class="notice">{{ msg }}</div>{% endfor %}
-<div class="card">
-<h2>ویرایش محصول</h2>
-<form method="post" action="{{ url_for('update_product') }}">
-<label>نام برنامه</label><input name="name" maxlength="120" value="{{ product['name'] }}" required>
-<label>توضیحات</label><textarea name="description" rows="4" maxlength="2000" required>{{ product['description'] }}</textarea>
-<label>قیمت به تومان</label><input name="price" type="number" min="0" step="1000" value="{{ product['price'] }}" required>
-<button type="submit">ذخیره تغییرات</button>
-</form>
-</div>
-<div class="card">
-<h2>درخواست‌های خرید</h2>
-{% if orders %}
-<table><tr><th>شماره</th><th>مشتری</th><th>محصول</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th></tr>
-{% for order in orders %}
-<tr><td>{{ order['id'] }}</td><td>{{ order['customer_name'] }}</td><td>{{ order['product_name'] }}</td><td>{{ '{:,}'.format(order['amount']) }}</td><td>{{ order['status'] }}</td><td>{{ order['created_at'] }}</td></tr>
-{% endfor %}</table>
-{% else %}<p class="muted">هنوز درخواستی ثبت نشده است.</p>{% endif %}
-</div>
-</div>
-"""
 
 @app.get("/")
 def home():
-    with db() as conn:
-        product = conn.execute("SELECT * FROM product WHERE id=1").fetchone()
-    return render_template_string(HOME, product=product)
+    return render_template("index.html")
 
-@app.post("/order")
-def create_order():
-    customer_name = request.form.get("customer_name", "").strip()
-    if not customer_name or len(customer_name) > 80:
-        flash("نام واردشده معتبر نیست.")
-        return redirect(url_for("home"))
-    with db() as conn:
-        product = conn.execute("SELECT * FROM product WHERE id=1").fetchone()
-        conn.execute(
-            """INSERT INTO orders (customer_name, product_name, amount, status, created_at)
-               VALUES (?, ?, ?, ?, ?)""",
-            (customer_name, product["name"], product["price"], "در انتظار بررسی", datetime.now().strftime("%Y-%m-%d %H:%M"))
-        )
-    return """
-    <div style="font-family:Tahoma;direction:rtl;text-align:center;margin:60px auto;max-width:650px">
-      <h2>درخواست آزمایشی ثبت شد.</h2>
-      <p>این ثبت سفارش به معنی پرداخت یا خرید قطعی نیست.</p>
-      <a href="/">بازگشت به فروشگاه</a>
-    </div>
-    """
 
-@app.route("/admin/login", methods=["GET", "POST"])
+@app.get("/api/products")
+def api_products():
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM store_products ORDER BY id DESC").fetchall()
+    return jsonify([product_dict(row) for row in rows])
+
+
+@app.get("/api/admin/status")
+def admin_status():
+    return jsonify({"isAdmin": bool(session.get("is_admin"))})
+
+
+@app.post("/api/admin/login")
 def admin_login():
-    if request.method == "POST":
-        if not ADMIN_PASSWORD:
-            flash("رمز مدیریت در تنظیمات سرور تعریف نشده است. متغیر ADMIN_PASSWORD را در Render اضافه کنید.")
-        elif (request.form.get("username") == ADMIN_USERNAME and
-              secrets.compare_digest(request.form.get("password", ""), ADMIN_PASSWORD)):
-            session.clear()
-            session["is_admin"] = True
-            return redirect(url_for("admin_panel"))
-        else:
-            flash("نام کاربری یا رمز عبور اشتباه است.")
-    return render_template_string(LOGIN)
+    data = request.get_json(silent=True) or {}
+    username = str(data.get("username", ""))
+    password = str(data.get("password", ""))
+    if not ADMIN_PASSWORD:
+        return jsonify({"ok": False, "error": "متغیر ADMIN_PASSWORD در تنظیمات Render تعریف نشده است."}), 503
+    if secrets.compare_digest(username, ADMIN_USERNAME) and secrets.compare_digest(password, ADMIN_PASSWORD):
+        session.clear()
+        session["is_admin"] = True
+        return jsonify({"ok": True})
+    return jsonify({"ok": False, "error": "نام کاربری یا رمز عبور اشتباه است."}), 401
 
-@app.get("/admin")
+
+@app.post("/api/admin/logout")
 @admin_required
-def admin_panel():
-    with db() as conn:
-        product = conn.execute("SELECT * FROM product WHERE id=1").fetchone()
-        orders = conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()
-    return render_template_string(ADMIN, product=product, orders=orders)
-
-@app.post("/admin/product")
-@admin_required
-def update_product():
-    name = request.form.get("name", "").strip()
-    description = request.form.get("description", "").strip()
-    try:
-        price = int(request.form.get("price", ""))
-    except ValueError:
-        price = -1
-    if not name or not description or len(name) > 120 or len(description) > 2000 or price < 0:
-        flash("اطلاعات محصول معتبر نیست.")
-    else:
-        with db() as conn:
-            conn.execute(
-                "UPDATE product SET name=?, description=?, price=? WHERE id=1",
-                (name, description, price)
-            )
-        flash("تغییرات محصول ذخیره شد.")
-    return redirect(url_for("admin_panel"))
-
-@app.get("/admin/logout")
 def admin_logout():
     session.clear()
-    return redirect(url_for("home"))
+    return jsonify({"ok": True})
+
+
+@app.post("/api/admin/products")
+@admin_required
+def add_product():
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    category = str(data.get("category", "سایر")).strip() or "سایر"
+    description = str(data.get("desc", "")).strip()
+    url = str(data.get("url", "")).strip()
+    tag = str(data.get("tag", "جدید")).strip() or "جدید"
+    try:
+        price = int(data.get("price", 0))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "قیمت معتبر نیست."}), 400
+    if not name or len(name) > 120 or not description or len(description) > 2000 or price < 0:
+        return jsonify({"ok": False, "error": "نام، توضیحات یا قیمت معتبر نیست."}), 400
+    if url and not (url.startswith("https://") or url.startswith("http://")):
+        return jsonify({"ok": False, "error": "لینک باید با http:// یا https:// شروع شود."}), 400
+    with db() as conn:
+        cur = conn.execute(
+            """INSERT INTO store_products
+            (name, category, description, price, url, tag, coming_soon, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?)""",
+            (name, category, description, price, url, tag, datetime.now().isoformat(timespec="seconds"))
+        )
+        row = conn.execute("SELECT * FROM store_products WHERE id=?", (cur.lastrowid,)).fetchone()
+    return jsonify({"ok": True, "product": product_dict(row)}), 201
+
+
+@app.route("/api/admin/products/<int:product_id>", methods=["PUT", "DELETE"])
+@admin_required
+def manage_product(product_id):
+    with db() as conn:
+        existing = conn.execute("SELECT * FROM store_products WHERE id=?", (product_id,)).fetchone()
+        if not existing:
+            return jsonify({"ok": False, "error": "محصول پیدا نشد."}), 404
+        if request.method == "DELETE":
+            conn.execute("DELETE FROM store_products WHERE id=?", (product_id,))
+            return jsonify({"ok": True})
+        data = request.get_json(silent=True) or {}
+        name = str(data.get("name", existing["name"])).strip()
+        category = str(data.get("category", existing["category"])).strip() or "سایر"
+        description = str(data.get("desc", existing["description"])).strip()
+        url = str(data.get("url", existing["url"])).strip()
+        tag = str(data.get("tag", existing["tag"])).strip() or "جدید"
+        try:
+            price = int(data.get("price", existing["price"]))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "قیمت معتبر نیست."}), 400
+        coming_soon = int(bool(data.get("comingSoon", bool(existing["coming_soon"]))))
+        if not name or len(name) > 120 or not description or len(description) > 2000 or price < 0:
+            return jsonify({"ok": False, "error": "اطلاعات محصول معتبر نیست."}), 400
+        if url and not (url.startswith("https://") or url.startswith("http://")):
+            return jsonify({"ok": False, "error": "لینک معتبر نیست."}), 400
+        conn.execute(
+            """UPDATE store_products SET name=?, category=?, description=?, price=?,
+            url=?, tag=?, coming_soon=? WHERE id=?""",
+            (name, category, description, price, url, tag, coming_soon, product_id)
+        )
+        row = conn.execute("SELECT * FROM store_products WHERE id=?", (product_id,)).fetchone()
+    return jsonify({"ok": True, "product": product_dict(row)})
+
+
+@app.post("/api/orders")
+def create_order():
+    data = request.get_json(silent=True) or {}
+    customer = str(data.get("customerName", "")).strip()
+    try:
+        product_id = int(data.get("productId"))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "محصول معتبر نیست."}), 400
+    if not customer or len(customer) > 80:
+        return jsonify({"ok": False, "error": "نام مشتری معتبر نیست."}), 400
+    with db() as conn:
+        product = conn.execute("SELECT * FROM store_products WHERE id=?", (product_id,)).fetchone()
+        if not product:
+            return jsonify({"ok": False, "error": "محصول پیدا نشد."}), 404
+        conn.execute(
+            """INSERT INTO store_orders (customer_name, product_id, product_name, amount, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+            (customer, product_id, product["name"], product["price"], "در انتظار پرداخت", datetime.now().strftime("%Y-%m-%d %H:%M"))
+        )
+    return jsonify({"ok": True, "message": "درخواست آزمایشی ثبت شد؛ پرداختی انجام نشده است."}), 201
+
+
+@app.get("/api/admin/orders")
+@admin_required
+def admin_orders():
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM store_orders ORDER BY id DESC LIMIT 100").fetchall()
+    return jsonify([dict(row) for row in rows])
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=False)
